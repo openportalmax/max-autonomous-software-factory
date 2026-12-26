@@ -1,0 +1,77 @@
+name: U05 hosted iOS simulator evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    if: github.ref == 'refs/heads/CODERABBIT/EXECUTE-MAX-FACTORY-IOS-MACOS-RUNNER-WP001-R1'
+    runs-on: macos-15
+    environment: ios-simulator-evidence
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [first, repeat]
+    env:
+      WP_IOS_SOURCE_COMMIT: ${{ vars.MAX_IOS_APPROVED_SHA }}
+      WP_IOS_XCODE_BUILD: ${{ vars.MAX_IOS_APPROVED_XCODE_BUILD }}
+      WP_IOS_APPROVAL_REF: ${{ vars.MAX_IOS_APPROVAL_REF }}
+      WP_IOS_REPLICA: ${{ matrix.replica }}
+    steps:
+      - name: Require approved revision and runner pin
+        shell: bash
+        run: |
+          set -eu
+          test "$GITHUB_SHA" = "$WP_IOS_SOURCE_COMMIT"
+          test -n "$WP_IOS_XCODE_BUILD"
+          test -n "$WP_IOS_APPROVAL_REF"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Build reviewed simulator fixture
+        run: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:tests python3 -m tools.ios_simulator_evidence build "$RUNNER_TEMP/ios-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-simulator-${{ matrix.replica }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ios-evidence/simulator-evidence.tar.gz
+            ${{ runner.temp }}/ios-evidence/evidence.json
+            ${{ runner.temp }}/ios-evidence/xcodebuild.log
+            ${{ runner.temp }}/ios-evidence/xcode-project.json
+            ${{ runner.temp }}/ios-evidence/mach-o.txt
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-manifest-${{ matrix.replica }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-evidence/evidence.json
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: simulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ios-manifest-*-${{ github.run_attempt }}
+          path: manifests
+      - name: Match independent simulator builds
+        run: |
+          PYTHONPATH=src python3 -m tools.ios_simulator_evidence compare \
+            "manifests/ios-manifest-first-${{ github.run_attempt }}/evidence.json" \
+            "manifests/ios-manifest-repeat-${{ github.run_attempt }}/evidence.json" > comparison.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ios-reproducibility-${{ github.run_attempt }}
+          path: comparison.json
+          if-no-files-found: error

@@ -166,28 +166,51 @@ class FactoryInbox:
                 r.objective())
         except (TypeError, ValueError, Blocked):
             return self._reject(peer, "submit", reference, "invalid_submission")
-        keys = {(peer, kind, value) for kind, value in (
+        job = JobRecord(r, grant.job_id, _now(), checked.decision_id)
+        stored, replayed = self._admit(job)
+        if stored is None:
+            return self._reject(peer, "submit", reference, "submission_conflict")
+        if replayed:
+            logging.getLogger(__name__).info("Factory replay peer=%r job=%s", peer, stored.job_id)
+        return {**self._view(stored), "replayed": replayed}
+
+    def _admit(self, job):
+        r = job.request
+        keys = {(r.bemax_id, kind, value) for kind, value in (
             ("request", r.request_id), ("correlation", r.correlation_id), ("idempotency", r.idempotency_key),
         )}
         with self.lock:
-            existing = self.jobs.get(grant.job_id)
+            existing = self.jobs.get(job.job_id)
             if existing and existing.request == r:
-                logging.getLogger(__name__).info("Factory replay peer=%r job=%s", peer, existing.job_id)
-                return {**self._view(existing), "replayed": True}
-            if existing or self.keys & keys or (self.root / grant.job_id).exists():
-                return self._reject(peer, "submit", reference, "submission_conflict")
-            job = JobRecord(r, grant.job_id, _now(), checked.decision_id)
-            self.jobs[grant.job_id] = job
+                return replace(existing), True
+            if existing or self.keys & keys or (self.root / job.job_id).exists():
+                return None, False
+            self.jobs[job.job_id] = job
             self.keys.update(keys)
-            return {**self._view(job), "replayed": False}
+            return replace(job), False
+
+    def _claim(self):
+        with self.lock:
+            job = next((item for item in self.jobs.values() if item.state == "accepted"), None)
+            if job is not None:
+                job.state = "running"
+                return replace(job)
+        return None
+
+    def _finish(self, job):
+        with self.lock:
+            self.jobs[job.job_id] = job
+
+    def _lookup(self, job_id):
+        with self.lock:
+            job = self.jobs.get(job_id)
+            return replace(job) if job else None
 
     def run_next(self):
         """Run one accepted job from the internal scheduler, with a fresh grant."""
-        with self.lock:
-            job = next((item for item in self.jobs.values() if item.state == "accepted"), None)
-            if job is None:
-                return
-            job.state = "running"
+        job = self._claim()
+        if job is None:
+            return
         r = job.request
         state, reason = "blocked", "execution_not_authorized"
         report_digest = audit_digest = sim = None
@@ -226,17 +249,15 @@ class FactoryInbox:
                         sim["reason"] = "simulation_unavailable"
         except Exception:
             state, reason = "failed", "execution_unavailable"
-        with self.lock:
-            job.state, job.reason, job.completed_at = state, reason, _now()
-            job.report_sha256, job.audit_sha256, job.sim = report_digest, audit_digest, sim
+        self._finish(replace(job, state=state, reason=reason, completed_at=_now(),
+                             report_sha256=report_digest, audit_sha256=audit_digest, sim=sim))
 
     def read(self, peer: str, job_id: str, correlation_id: str, *, result=False):
-        with self.lock:
-            job = self.jobs.get(job_id)
-            if (job is None or job.request.bemax_id != peer
-                    or job.request.correlation_id != correlation_id):
-                return self._reject(peer, "read", job_id, "job_unavailable")
-            view = self._view(job)
+        job = self._lookup(job_id)
+        if (job is None or job.request.bemax_id != peer
+                or job.request.correlation_id != correlation_id):
+            return self._reject(peer, "read", job_id, "job_unavailable")
+        view = self._view(job)
         _, decision = self._authorize(job.request, peer, job_id, "result" if result else "status")
         if decision is None:
             return self._reject(peer, "read", job_id, "job_unavailable")

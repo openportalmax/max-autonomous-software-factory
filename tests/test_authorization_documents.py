@@ -10,6 +10,9 @@ ARCHITECTURE = ROOT / "docs/architecture/authorization-architecture.md"
 CONTRACTS = ROOT / "docs/architecture/kernel-contracts.md"
 DECISIONS = ROOT / "docs/governance/founder-decision-register.md"
 
+# CodeRabbit product task routes are application links, not repository files.
+TASK_LINK = re.compile(r"/code/tasks/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+
 STARTING_CONTRACT = '''export type AuthorizationGate =
   | "AUTH_0"
   | "AUTH_1"
@@ -113,7 +116,7 @@ class AuthorizationDocumentTests(unittest.TestCase):
             self.assertIn(term, text)
         for path in (ROOT / "docs").rglob("*.md"):
             for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
-                if "://" not in target and not target.startswith("#"):
+                if "://" not in target and not target.startswith("#") and not TASK_LINK.fullmatch(target):
                     with self.subTest(document=path, target=target):
                         self.assertTrue((path.parent / target.split("#", 1)[0]).is_file())
 

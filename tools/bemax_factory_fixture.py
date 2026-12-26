@@ -13,6 +13,7 @@ from factory.core.models import JobId
 from factory.runtime.acceptance import LocalFence
 from factory.runtime.authorization import ProviderDecision
 from factory.runtime.bemax_interop import FactoryInbox, GrantBinding, Submission
+from factory.runtime.durable_inbox import DurableFactoryInbox
 from factory.intelligence.contracts import TaskAssignment
 from factory.runtime.icv_inspection import ACTION, ENVIRONMENT, IDENTITY, Inspection, Lease
 from factory.runtime.portal_icv import PortalIcvAssignment
@@ -145,7 +146,9 @@ def serve(root, run_sim):
     else:
         job, proposal, scope = JOB, prepared(), SCOPE
     provider = SyntheticProvider(root, inspect_archive=enabled, job=job, project=scope.project_id)
-    inbox = FactoryInbox(root, SyntheticResolver(provider, proposal), run_sim, cached_archive=cached,
+    durable = os.getenv("MAX_FACTORY_DURABLE_INBOX") == "1"
+    inbox_type = DurableFactoryInbox if durable else FactoryInbox
+    inbox = inbox_type(root, SyntheticResolver(provider, proposal), run_sim, cached_archive=cached,
                          inspection=fixture_inspection(scope, job) if enabled else None)
     workers = []
     for line in sys.stdin:
@@ -161,7 +164,8 @@ def serve(root, run_sim):
             else:
                 raise ValueError("unsupported fixture mode")
             print(json.dumps(reply), flush=True)
-            if mode == "submit" and reply.get("accepted") and not reply["replayed"]:
+            if (mode == "submit" and reply.get("accepted") and reply["state"] == "accepted"
+                    and (durable or not reply["replayed"])):
                 worker = Thread(target=inbox.run_next)
                 worker.start()
                 workers.append(worker)
