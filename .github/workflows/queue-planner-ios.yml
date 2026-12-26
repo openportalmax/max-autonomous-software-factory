@@ -1,0 +1,76 @@
+name: Queue Planner iOS reconstruction evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    environment: queue-planner-ios-evidence
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [first, repeat]
+    env:
+      APPROVED_COMMIT: ${{ vars.QUEUE_IOS_APPROVED_COMMIT }}
+      APPROVED_TREE: ${{ vars.QUEUE_IOS_APPROVED_TREE }}
+      APPROVED_XCODE_BUILD: ${{ vars.QUEUE_IOS_APPROVED_XCODE_BUILD }}
+      IOS_SIM_RUNTIME: ${{ vars.QUEUE_IOS_SIM_RUNTIME }}
+      IOS_SIM_DEVICE: ${{ vars.QUEUE_IOS_SIM_DEVICE }}
+      GOVERNOR_EXECUTION_REF: ${{ vars.QUEUE_IOS_GOVERNOR_EXECUTION_REF }}
+      QUEUE_REPLICA: ${{ matrix.replica }}
+    steps:
+      - name: Check protected environment pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" == "$APPROVED_COMMIT" && "$APPROVED_TREE" =~ ^[a-f0-9]{40}$ ]]
+          [[ -n "$GOVERNOR_EXECUTION_REF" && -n "$APPROVED_XCODE_BUILD" && -n "$IOS_SIM_RUNTIME" && -n "$IOS_SIM_DEVICE" ]]
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build, launch and test on a fresh iOS simulator
+        run: bash products/queue-planner/ios/Scripts/build-ios.sh "$RUNNER_TEMP/queue-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: queue-ios-${{ matrix.replica }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/queue-evidence/*.json
+            ${{ runner.temp }}/queue-evidence/*.log
+            ${{ runner.temp }}/queue-evidence/*.txt
+            ${{ runner.temp }}/queue-evidence/SHA256SUMS
+            ${{ runner.temp }}/queue-evidence/NativeProducts.tar.gz
+          if-no-files-found: ignore
+          retention-days: 14
+  compare:
+    runs-on: ubuntu-latest
+    needs: simulator
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: queue-ios-*-${{ github.run_attempt }}
+          path: attempts
+      - name: Verify runtime evidence and compare app payloads
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python3 products/queue-planner/ios/Scripts/evidence.py compare \
+            "attempts/queue-ios-first-$ATTEMPT" "attempts/queue-ios-repeat-$ATTEMPT" > comparison.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: queue-ios-comparison-${{ github.run_attempt }}
+          path: comparison.json
+          if-no-files-found: ignore
+          retention-days: 14

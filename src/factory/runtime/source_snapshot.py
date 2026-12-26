@@ -29,7 +29,8 @@ LANGUAGES = {
 }
 MEDIA = {".png": b"\x89PNG\r\n\x1a\n", ".jpg": b"\xff\xd8\xff",
          ".jpeg": b"\xff\xd8\xff", ".ogg": b"OggS", ".woff2": b"wOF2"}
-TEXT = {".gradle", ".kts", ".properties", ".pbxproj", ".plist", ".podspec",
+# Native scheme and privacy metadata are inventoried as inert UTF-8 source.
+TEXT = {".gradle", ".kts", ".properties", ".pbxproj", ".plist", ".podspec", ".xcscheme", ".xcprivacy",
         ".godot", ".uproject", ".tscn", ".xcconfig", ".json", ".txt", ".md", ".yaml", ".yml", ".toml", ".lock", ".csv",
         ".webmanifest", ".svg", ".xml", ".gitignore"}
 MANIFESTS = {"package.json", "package-lock.json", "pubspec.yaml", "pubspec.lock",

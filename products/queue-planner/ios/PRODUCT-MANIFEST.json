@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "product_id": "T1-MICRO-QUEUE-PLANNER",
+  "source_identity": "MAX-FACTORY-C10-SWIFTUI-RECONSTRUCTION-001",
+  "parent": "MAX/",
+  "manufacturing_authority": "MAX-AUTONOMOUS-APP-GAMES-FACTORY",
+  "platform": "ios",
+  "framework": "SwiftUI",
+  "xcode_project": "QueuePlanner.xcodeproj",
+  "scheme": "QueuePlanner",
+  "configuration": "Release",
+  "target": "ios-simulator",
+  "quality_target": "PREMIUM_APPLICATION",
+  "release_authorized": false
+}
