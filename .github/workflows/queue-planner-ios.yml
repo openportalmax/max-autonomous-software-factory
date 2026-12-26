@@ -7,7 +7,16 @@ permissions:
   contents: read
 
 jobs:
+  authorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require an authenticated MAX-GOVERNOR binding
+        run: |
+          echo "BLOCKED: no trusted MAX-GOVERNOR provider and revocation binding is configured." >&2
+          exit 1
   simulator:
+    needs: authorization
     runs-on: macos-15
     environment: queue-planner-ios-evidence
     timeout-minutes: 35

@@ -40,7 +40,13 @@ Schema version 1 is the first native storage format. There is no authorized hist
 
 ## Hosted simulator evidence
 
-[Workflow](../../../.github/workflows/queue-planner-ios.yml): manual dispatch, read-only repository access, two macOS jobs, no signing or upload to a release service. Before registering or dispatching, the authorized maintainer must enable a protected `queue-planner-ios-evidence` environment on the approved execution repository with branch restrictions and independent reviewers. Reviewers must verify the actual MAX-GOVERNOR grant, scope, expiry and revocation status for the simulator attempts and confirm hosted runner and evidence access authorization. The workflow only checks pins and carries the decision reference; it cannot authenticate or revalidate the grant itself. A populated variable is not permission. Do not store secrets as variables.
+[Workflow](../../../.github/workflows/queue-planner-ios.yml): manual dispatch, read-only repository access, two macOS jobs, no signing or upload to a release service. Before registering or dispatching, the authorized maintainer must enable a protected `queue-planner-ios-evidence` environment on the approved execution repository with branch restrictions and independent reviewers. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f93afca5882132608516be6e738317fd52ed12330b32814bf76f0cc6bbd28cf5 -->
+
+The workflow has a failing authorization job that prevents the macOS jobs from starting. The build script also refuses execution. A trusted MAX-GOVERNOR provider and revocation binding must be implemented and reviewed before those guards can be replaced with actual grant verification. Reviewers must verify issuer, job, product, simulator target, scope, expiry, revocation and resource authorization for each attempt. A populated reference or environment approval is not a grant. Do not store secrets as variables.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Protected variable | Expected value |
 |---|---|

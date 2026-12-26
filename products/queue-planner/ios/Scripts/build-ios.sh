@@ -1,6 +1,12 @@
 #!/bin/bash
 # Build and exercise the checked-in Release simulator scheme on an approved Mac.
 set -euo pipefail
+# A reference string and CI environment approval cannot authenticate a grant.
+# Replace this guard only when the trusted provider and revocation binding
+# are implemented, reviewed and checked immediately before execution.
+echo "BLOCKED: MAX-GOVERNOR authentication and revocation verification are not configured." >&2
+exit 1
+
 cd "$(dirname "$0")/.."
 [[ $# == 1 && "$1" == /* && ! -e "$1" ]] || { echo "Provide a fresh absolute evidence directory" >&2; exit 2; }
 out="$1"
