@@ -1,0 +1,79 @@
+{
+  "schema": "max-benchmark-parity-register/v1",
+  "profile": "MAX-BENCHMARK-PARITY-WP001-R1/local-fixture",
+  "policy_state": "PROPOSED_INTERNAL",
+  "benchmarks": [
+    {
+      "id": "BP-01", "area": "Infrastructure and reproducibility", "owner": "Factory / MAX-TECH",
+      "infrastructure": "Factory local-python recipe and execution boundary",
+      "product": "All five local-python scaffold artifact inventories",
+      "criterion": "Two isolated jobs per scaffold with verified manifests must have identical delivery file names and SHA-256 digests, all five pairs required.",
+      "evidence": "Existing five-tier qualification report and both job manifests for every pair.",
+      "source": "Factory five-tier production qualification", "remediation": "WP-BP-02"
+    },
+    {
+      "id": "BP-02", "area": "Architecture and interfaces", "owner": "MAX-CORE / architecture stewards",
+      "infrastructure": "Versioned Factory, core, worker and authority boundaries",
+      "product": "Versioned product dependencies and runtime boundaries for the approved target",
+      "criterion": "All in-scope interfaces are pinned; all required compatibility vectors pass; zero disallowed dependency directions.",
+      "evidence": "Reviewed interface inventory and decisions, dependency graph and compatibility reports for exact versions.",
+      "source": "ISO/IEC/IEEE 42010:2022 candidate reference; internal criterion", "remediation": "WP-BP-01"
+    },
+    {
+      "id": "BP-03", "area": "Implementation and quality", "owner": "MAX-QA / Factory and product maintainers",
+      "infrastructure": "Required workflow, configuration and integration vectors",
+      "product": "U06 checks and applicable product and target behavior",
+      "criterion": "Every applicable blocking requirement has a passing test or accepted independent evaluation; zero unresolved blocking failures.",
+      "evidence": "Requirement trace, test inventory, raw results and independently reviewed applicability exceptions.",
+      "source": "ISO/IEC 25010:2023 candidate reference; internal criterion", "remediation": "WP-BP-02"
+    },
+    {
+      "id": "BP-04", "area": "Security and integrity", "owner": "MAX-GOVERNOR / security stewardship",
+      "infrastructure": "Build authority, evidence storage and scoped worker operations",
+      "product": "Artifact provenance, product access control and supported dependency scope",
+      "criterion": "All required control vectors pass, including denial on missing scope and evidence mismatch; zero unresolved blocking findings in the approved profile.",
+      "evidence": "Exact release inventory, control and denial evidence, findings disposition and reviewer decision.",
+      "source": "NIST SP 800-218 v1.1 and ISO/IEC 27001:2022 candidate mappings; internal criterion", "remediation": "WP-BP-03"
+    },
+    {
+      "id": "BP-05", "area": "Performance", "owner": "MAX-TECH / platform and product owners",
+      "infrastructure": "Queue delay, build latency and throughput at declared load",
+      "product": "Startup, interaction or frame timing at declared target load",
+      "criterion": "Observed p95 is at or below the scoped, approved latency budget and throughput meets the approved floor; approved sample count and workload are mandatory.",
+      "evidence": "Raw samples, numerator and denominator, workload, platform, versions, sample window and approved limits.",
+      "source": "ISO/IEC 25010:2023 candidate reference; U06 explicit budgets", "remediation": "WP-BP-04"
+    },
+    {
+      "id": "BP-06", "area": "Stability and recovery", "owner": "MAX-TECH / operations and product owners",
+      "infrastructure": "Job and service recovery, duplicate dispatch and restore",
+      "product": "Session, save or transaction recovery on applicable targets",
+      "criterion": "Recovery time and data loss remain within approved RTO/RPO; success rate meets the approved floor; no duplicate committed side effects in required recovery vectors.",
+      "evidence": "Restore and interrupted-work traces, timestamps, state comparisons and SLI observations over a declared window.",
+      "source": "Google SRE Workbook SLO guidance and Factory recovery exercises; internal criterion", "remediation": "WP-BP-04"
+    },
+    {
+      "id": "BP-07", "area": "Engineering complexity", "owner": "MAX-CORE / MAX-INSTITUTE methods steward",
+      "infrastructure": "Changed runtime modules and their dependency graph",
+      "product": "Equivalently scoped changed product modules and their dependency graph",
+      "criterion": "No prohibited dependency cycles; per-function decision counts and fan-out deltas evaluated against approved language-specific budgets.",
+      "evidence": "Versioned source inventory, graph rules, baseline and candidate distributions, and approved exception review.",
+      "source": "Internal method proposal; ISO/IEC 25010:2023 maintainability mapping candidate", "remediation": "WP-BP-05"
+    },
+    {
+      "id": "BP-08", "area": "Resource utilization", "owner": "MAX-TECH / operations and platform stewards",
+      "infrastructure": "Worker CPU, memory and busy slots at declared capacity",
+      "product": "CPU, memory or GPU for the approved workload and hardware",
+      "criterion": "Peak memory and CPU/GPU or busy-slot utilization remain within approved headroom while the corresponding workload meets its throughput and latency criteria.",
+      "evidence": "Raw resource series, available capacity, scope, workload, concurrency and paired service results.",
+      "source": "Internal method proposal; U06 resource metrics", "remediation": "WP-BP-05"
+    },
+    {
+      "id": "BP-09", "area": "Operations and evidence governance", "owner": "MAX-TECH / MAX-QA / evidence custodian",
+      "infrastructure": "Operations controls and retention for the qualified build environment",
+      "product": "Release, telemetry and rollback process per destination",
+      "criterion": "All required runbook drills pass, every blocking record has an accountable assignee and evidence digest, and specified independent decisions are present and scoped.",
+      "evidence": "Runbooks, drills, evidence lineage, reviewer identity, role, scope and decision time.",
+      "source": "Factory Qualification Lifecycle and Google SRE Workbook SLO guidance", "remediation": "WP-BP-06"
+    }
+  ]
+}
